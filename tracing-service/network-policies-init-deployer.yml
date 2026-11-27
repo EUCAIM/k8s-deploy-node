@@ -1,0 +1,128 @@
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tracing-db-init
+  namespace: tracing-service
+spec:
+  podSelector: 
+    matchLabels:
+      app.kubernetes.io/name: tracing-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tracing-service
+          podSelector:
+            matchLabels:
+              batch.kubernetes.io/job-name: tracing-service-init
+      ports:
+        - protocol: TCP
+          port: 5432
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tracing-webservice-k8s-deployer
+  namespace: tracing-service
+spec:
+  podSelector: 
+    matchLabels:
+      app: tracing-webservice 
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tracing-service
+          podSelector:
+            matchLabels:
+              app: k8s-deployer
+      ports:
+        - protocol: TCP
+          port: 8080
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: k8s-deployer
+  namespace: tracing-service
+spec:
+  podSelector: 
+    matchLabels:
+      app: k8s-deployer
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+      - ipBlock:
+          cidr: 192.168.1.162/32
+        ports:
+        - protocol: TCP
+          port: 443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tracing-service
+          podSelector:
+            matchLabels:
+              app: tracing-webservice
+      ports:
+        - protocol: TCP
+          port: 8080
+
+---
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: init-job
+  namespace: tracing-service
+spec:
+  podSelector: 
+    matchLabels:
+      batch.kubernetes.io/job-name: tracing-service-init
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+        podSelector:
+          matchLabels:
+            k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tracing-service
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracing-db
+      ports:
+        - protocol: TCP
+          port: 5432
