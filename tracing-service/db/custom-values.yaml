@@ -8,14 +8,14 @@ image:
   repository: codenotary/immudb
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
-  tag: "1.11.2-bullseye-slim"
+  tag: "1.12.1-bullseye-slim"
 
 imagePullSecrets: []
 nameOverride: "tracing-db"
 fullnameOverride: "tracing-db"
 volume:
   class: ceph
-  size: 10Gi
+  size: 15Gi
 adminPassword: ""
 
 # ImmuDB Configuration Options
@@ -31,6 +31,10 @@ adminPassword: ""
 # - IMMUDB_ADDRESS=0.0.0.0
 # - IMMUDB_DEVMODE=false
 env: 
+  - name: IMMUDB_LOG_REQUEST_METADATA
+    value: "true"
+  - name: IMMUDB_AUDIT_LOG
+    value: "true"
   - name: IMMUDB_WEB_SERVER
     value: "false"
   - name: IMMUDB_SWAGGERUI
@@ -80,7 +84,10 @@ config:
 # Command line arguments for immudb
 # These will be passed directly to the immudb command
 # See `immudb --help` for all available options
-args: []
+args: 
+  - "--audit-log"
+  - "--audit-log-events=all"
+  - "--log-request-metadata"
   # - "--devmode"
   # - "--pgsql-server=false"
   # - "--s3-storage"
@@ -104,12 +111,12 @@ securityContext:
 service:
   type: ClusterIP
   ports:
-    # - name: grpc
-    #   value: 3322
+    - name: grpc
+      value: 3322
     # - name: metrics
     #   value: 9497
-    - name: http
-      value: 8080
+    # - name: http
+    #   value: 8080
     - name: pgsql
       value: 5432
 
