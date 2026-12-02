@@ -36,7 +36,7 @@ You can now continue with the next sub-chapters of the ImmuDB setup.
 
 ### Prepare values
 
-Make a copy of the file found at  __db/custom-values.yaml__:
+Make a copy of the file found at  __k8s-deploy-node/tracing-service/db/custom-values.yaml__:
 ```
    cp k8s-deploy-node/tracing-service/db/custom-values.yaml k8s-deploy-node/tracing-service/db/custom-values.private.yaml
 ```
@@ -44,6 +44,8 @@ One of the values you have to change is the admin password for the ImmuDB instan
 Generate a strong password and set the value of the **adminPassword** property.
 You can also adjust the si\ze of the k8s volume via the **volume**->**size** property.
 If needed, you can enable more services via the **service**->**ports** list property combined with the **env** property.
+You can also check the logging in the **args** section if you want a more fine grained control or disable some logging.
+The **audit-logging** seems to be ignored when using the PostgreSQL Python library psycopg.
 
 ### Deployment
 
@@ -54,7 +56,7 @@ First, we need to clone the EUCAIM fork of ImmuDB containing the updated helm ch
 
 Assuming that both this repo and the __k8s-deploy-node__ are in the same root folder, you can issue the follosing helm command to install the chart:
 ```
-   helm install tracing-db immudb/helm --namespace tracing-service --values k8s-deploy-node/tracing-service/db/custom-values.private.yaml
+   helm upgrade --install tracing-db immudb/helm --namespace tracing-service --values k8s-deploy-node/tracing-service/db/custom-values.private.yaml
 ```
 
 If you need to uninstall the current Helm deployment:
@@ -64,9 +66,8 @@ If you need to uninstall the current Helm deployment:
 
 ## Init the database (if not done already)
 
-In order to use the application, you have to initialize the database.
-The job that does that is found in __init-job.yml__.
-It doesn't need any adjustments, it will obtain the information from the already deployed components.
+In order to use the application, you have to initialize the database by launching the job found in __init-job.yml__.
+It doesn't need any adjustments, it will obtain the information that it requires from the already deployed components.
 
 ### Scale deployment
 
@@ -74,5 +75,9 @@ If the previous step of initializing ImmuDB has been completed successfully, you
 
 ## Network policies
 
-The last step is to apply the network policies from __network_policies.yml__.
+The last step is to apply the network policies from __network-policies.yml__.
 These are standard k8s policies, therefore should work with any compliant CNI.
+We also provide some additional policies in __network-policies-init-deployer.yml__ to help with redeployments/tests.
+These ones target the init job and the k8s deployer, and allowed the two to connect with the relevant components in the tracing-service namespace.
+The files contain the explanations for what the rules are doing.
+e and i betweeen parentheses represent egress and ingress, respectively.
