@@ -22,7 +22,8 @@ spec:
           env:
             - name: TRACING_DB_ADMIN_NAME
               value: immudb
-          image: harbor.eucaim-node.i3m.upv.es/core-services/tracing-service-init:1.0.5-beta
+          image: harbor.eucaim-node.i3m.upv.es/core-services/tracing-service-init:1.0.7-beta
+          imagePullPolicy: IfNotPresent
           volumeMounts:
             - name: tracing-service-config
               mountPath: /opt/tracing/settings.yml
