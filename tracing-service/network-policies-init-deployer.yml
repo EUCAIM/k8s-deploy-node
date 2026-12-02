@@ -1,4 +1,5 @@
 
+# Opens db to init job (i)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -23,7 +24,7 @@ spec:
           port: 5432
 
 ---
-
+# Opens webservice to k8s deployer (i)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -48,7 +49,37 @@ spec:
           port: 8080
 
 ---
+# Opens db to k8s deployer (i)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tracing-db-k8s-deployer
+  namespace: tracing-service
+spec:
+  podSelector: 
+    matchLabels:
+      app.kubernetes.io/name: tracing-db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tracing-service
+          podSelector:
+            matchLabels:
+              app: k8s-deployer
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 3322
+        - protocol: TCP
+          port: 8080
 
+
+---
+# Opens k8s deployer to webservice (e), db (e) and DNS (e)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -89,9 +120,24 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tracing-service
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracing-db
+      ports:
+        - protocol: TCP
+          port: 3322
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8080
 
 ---
 
+# Opens init job to db (e) and DNS (e)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
